@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đăng Ký Thông Tin Học Sinh</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    padding: 32px;
+    width: 100%;
+    max-width: 480px;
+  }
+  h1 { text-align: center; color: #333; margin-bottom: 8px; font-size: 22px; }
+  .subtitle { text-align: center; color: #777; font-size: 13px; margin-bottom: 24px; }
+
+  .form-group { margin-bottom: 18px; position: relative; }
+  label { display: block; font-weight: 600; color: #444; margin-bottom: 6px; font-size: 14px; }
+  input[type="email"], input[type="text"] {
+    width: 100%;
+    padding: 11px 14px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 15px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  input:focus { border-color: #667eea; }
+
+  .suggestions {
+    position: absolute; top: 100%; left: 0; right: 0;
+    background: #fff; border: 1px solid #ddd; border-radius: 8px;
+    margin-top: 4px; max-height: 200px; overflow-y: auto;
+    z-index: 10; box-shadow: 0 8px 20px rgba(0,0,0,0.1); display: none;
+  }
+  .suggestions.show { display: block; }
+  .suggestion-item {
+    padding: 10px 14px; cursor: pointer; font-size: 14px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .suggestion-item:hover, .suggestion-item.active {
+    background: #f0f3ff; color: #667eea;
+  }
+  .suggestion-item:last-child { border-bottom: none; }
+
+  button[type="submit"] {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff; border: none; border-radius: 8px;
+    font-size: 16px; font-weight: 600; cursor: pointer;
+    transition: opacity 0.2s; margin-top: 8px;
+  }
+  button[type="submit"]:hover { opacity: 0.9; }
+  button[type="submit"]:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .message {
+    padding: 12px; border-radius: 8px; margin-top: 16px;
+    text-align: center; font-size: 14px; display: none;
+  }
+  .message.success { background: #d4edda; color: #155724; display: block; }
+  .message.error { background: #f8d7da; color: #721c24; display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📋 Đăng Ký Thông Tin</h1>
+  <p class="subtitle">Vui lòng nhập Gmail và tên học sinh</p>
+
+  <form id="studentForm">
+    <div class="form-group">
+      <label for="gmail">Địa chỉ Gmail</label>
+      <input type="email" id="gmail" placeholder="VD: phuhuynh@gmail.com" autocomplete="email" required>
+    </div>
+
+    <div class="form-group">
+      <label for="tenHocSinh">Tên học sinh</label>
+      <input type="text" id="tenHocSinh" placeholder="Nhập tên học sinh..." autocomplete="off" required>
+      <div class="suggestions" id="suggestions"></div>
+    </div>
+
+    <button type="submit" id="submitBtn">Gửi thông tin</button>
+    <div class="message" id="message"></div>
+  </form>
+</div>
+
+<script>
+  // ====== URL WEB APP MỚI ======
+  const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzqqIEJrRGoLzN7fKCIYQz1LrezpK1cF-WwlSpFvV_J78Ec907GnsXcvqgqSCSyAXB2/exec";
+
+  // ====== DANH SÁCH HỌC SINH (40 bạn) ======
+  const danhSachHocSinh = [
+    "Bùi Đức Hiếu","Bùi Đức Khánh","Bùi Đức Tiến","Bùi Gia Thịnh","Bùi Hiền Dịu",
+    "Bùi Khánh Ly","Bùi Mai Dy Niên","Bùi Minh Hòa","Bùi Ngọc Nhi","Bùi Nguyễn Tuệ Sam",
+    "Bùi Quỳnh Chi","Bùi Trung Nghĩa","Đặng Phương Chi","Đỗ Anh Minh","Hà Trần Minh",
+    "Hoàng Khánh Long","Lê Huy Hoàng","Lê Tiến Tài","Ngô Mạnh Cường","Ngô Xuân Tùng",
+    "Nguyễn Hoàng Hải Nam","Nguyễn Hoàng Ngọc Khánh","Nguyễn Ngọc Hùng","Nguyễn Thái Hòa","Nguyễn Thành Đạt",
+    "Nguyễn Thị Bảo Ngọc","Nguyễn Thị Chi","Nguyễn Thị Lệ Quyên","Nguyễn Thùy Dung","Nguyễn Trung Hiếu",
+    "Nguyễn Trung Thành","Trần Đại Quang","Trần Diễm Quỳnh","Trần Đức Duy","Trần Đức Nam",
+    "Trần Đức Thắng","Trần Hồng Cẩm","Trần Mai Anh","Trần Minh Phương","Trần Nguyên Chi"
+  ];
+
+  // ====== GỢI Ý TÊN ======
+  const tenInput = document.getElementById('tenHocSinh');
+  const suggestionsBox = document.getElementById('suggestions');
+  let activeIndex = -1;
+
+  function removeDiacritics(str) {
+    return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g,'d').replace(/Đ/g,'D');
+  }
+
+  function showSuggestions(keyword) {
+    const kw = removeDiacritics(keyword.toLowerCase().trim());
+    if (!kw) {
+      suggestionsBox.classList.remove('show');
+      suggestionsBox.innerHTML = '';
+      return;
+    }
+    const matches = danhSachHocSinh.filter(name =>
+      removeDiacritics(name.toLowerCase()).includes(kw)
+    );
+    if (matches.length === 0) {
+      suggestionsBox.classList.remove('show');
+      return;
+    }
+    suggestionsBox.innerHTML = matches.map((name, i) =>
+      `<div class="suggestion-item" data-name="${name}" data-index="${i}">${name}</div>`
+    ).join('');
+    suggestionsBox.classList.add('show');
+    activeIndex = -1;
+    suggestionsBox.querySelectorAll('.suggestion-item').forEach(item => {
+      item.addEventListener('click', () => {
+        tenInput.value = item.dataset.name;
+        suggestionsBox.classList.remove('show');
+      });
+    });
+  }
+
+  tenInput.addEventListener('input', e => showSuggestions(e.target.value));
+  tenInput.addEventListener('focus', () => { if (tenInput.value) showSuggestions(tenInput.value); });
+
+  tenInput.addEventListener('keydown', e => {
+    const items = suggestionsBox.querySelectorAll('.suggestion-item');
+    if (!items.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeIndex = (activeIndex + 1) % items.length;
+      updateActive(items);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeIndex = (activeIndex - 1 + items.length) % items.length;
+      updateActive(items);
+    } else if (e.key === 'Enter' && activeIndex >= 0) {
+      e.preventDefault();
+      tenInput.value = items[activeIndex].dataset.name;
+      suggestionsBox.classList.remove('show');
+    } else if (e.key === 'Escape') {
+      suggestionsBox.classList.remove('show');
+    }
+  });
+
+  function updateActive(items) {
+    items.forEach((it, i) => it.classList.toggle('active', i === activeIndex));
+    if (items[activeIndex]) items[activeIndex].scrollIntoView({ block: 'nearest' });
+  }
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.form-group')) suggestionsBox.classList.remove('show');
+  });
+
+  // ====== GỬI FORM ======
+  const form = document.getElementById('studentForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const messageEl = document.getElementById('message');
+
+  function showMessage(text, type) {
+    messageEl.textContent = text;
+    messageEl.className = 'message ' + type;
+    setTimeout(() => { messageEl.className = 'message'; }, 5000);
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+
+    const gmail = document.getElementById('gmail').value.trim();
+    const tenHocSinh = tenInput.value.trim();
+
+    if (!gmail) return showMessage('Vui lòng nhập Gmail!', 'error');
+    if (!tenHocSinh) return showMessage('Vui lòng nhập tên học sinh!', 'error');
+
+    const exact = danhSachHocSinh.some(n => n.toLowerCase() === tenHocSinh.toLowerCase());
+    if (!exact) {
+      if (!confirm(`Tên "${tenHocSinh}" không có trong danh sách lớp. Vẫn tiếp tục gửi?`)) return;
+    }
+
+    const payload = { gmail: gmail, tenHocSinh: tenHocSinh };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Đang gửi...';
+
+    try {
+      await fetch(WEB_APP_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      });
+      showMessage('✅ Gửi thông tin thành công!', 'success');
+      form.reset();
+    } catch (err) {
+      showMessage('❌ Lỗi gửi dữ liệu: ' + err.message, 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Gửi thông tin';
+    }
+  });
+</script>
+</body>
+</html>
